@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Consultez les détails et préparez votre candidature sur StageConnect.">
+  <title>Détail de l’offre — StageConnect</title><link rel="stylesheet" href="../styles/styles.css"><script src="../scripts/offers.js" defer></script><script src="../scripts/app.js" defer></script>
+</head>
+<body data-page="details">
+  <header class="site-header"><a class="brand" href="index.html"><img src="../images/logo.png" alt="" class="brand-logo"><span>Stage<span class="brand-accent">Connect</span></span></a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Ouvrir le menu">☰</button><nav id="primary-nav" class="primary-nav" aria-label="Navigation principale"><a href="index.html">Accueil</a><a class="active" href="offres.html">Offres</a><a href="condidatures.html">Candidatures</a><a href="conseils.html">Conseils</a><a href="contact.html">Contact</a></nav></header>
+  <main class="content-width detail-page">
+    <a class="back-link" href="offres.html">← Retour aux offres</a>
+    <div id="offer-not-found" class="empty-state" hidden><h1>Offre introuvable</h1><p>Cette offre n’est pas disponible. Consultez notre catalogue pour découvrir les opportunités actuelles.</p><a class="button button-primary" href="offres.html">Voir les offres</a></div>
+    <div id="detail-content" class="detail-layout" hidden>
+      <article class="detail-main">
+        <div class="detail-title"><div><span id="detail-domain" class="tag"></span><h1 id="detail-title"></h1><p id="detail-company" class="muted"></p></div><span id="detail-type" class="type-badge"></span></div>
+        <div id="detail-meta" class="detail-meta"></div>
+        <section class="detail-section"><h2>À propos du sujet</h2><p id="detail-description"></p></section>
+        <section class="detail-section"><h2>Vos missions</h2><ul id="detail-missions" class="check-list"></ul></section>
+        <section class="detail-section"><h2>Compétences recherchées</h2><div id="detail-skills" class="skill-list"></div></section>
+        <div class="notice"><strong>À savoir</strong><p>Cette offre est fictive et présentée à des fins de démonstration. La candidature sera enregistrée uniquement sur cet appareil.</p></div>
+      </article>
+      <aside class="application-card">
+        <p class="eyebrow">Ça vous intéresse ?</p><h2>Préparez votre candidature</h2><p class="muted">Les champs marqués d’un * sont obligatoires.</p>
+        <div id="already-applied" class="notice notice-success" hidden>Vous avez déjà une candidature enregistrée pour cette offre avec cette adresse e-mail.</div>
+        <form id="application-form" novalidate>
+          <div class="form-row"><label>Prénom *<input name="firstName" required autocomplete="given-name"></label><label>Nom *<input name="lastName" required autocomplete="family-name"></label></div>
+          <label>Adresse e-mail *<input name="email" type="email" required autocomplete="email"></label>
+          <label>Filière *<input name="field" required placeholder="Ex. Génie informatique"></label>
+          <div class="form-row"><label>Niveau *<select name="level" required><option value="">Choisir</option><option>2e année</option><option>3e année</option><option>4e année</option><option>5e année</option><option>Master</option><option>Autre</option></select></label><label>CV (nom du fichier) *<input name="cv" required placeholder="mon-cv.pdf"></label></div>
+          <label>Votre motivation *<textarea name="motivation" rows="5" minlength="30" required placeholder="Présentez en quelques phrases votre motivation (30 caractères minimum)."></textarea></label>
+          <p class="form-hint">Aucun document n’est téléversé : indiquez simplement le nom du fichier CV.</p>
+          <p id="application-error" class="form-message error-message" role="alert" hidden></p>
+          <button class="button button-primary button-full" type="submit">Vérifier ma candidature</button>
+        </form>
+        <section id="application-review" class="review-box" hidden aria-live="polite"><h3>Récapitulatif</h3><div id="review-content"></div><p class="form-hint">Vérifiez les informations avant de confirmer l’enregistrement local.</p><button id="confirm-application" class="button button-primary button-full" type="button">Confirmer ma candidature</button><button id="edit-application" class="text-button button-full" type="button">Modifier mes informations</button></section>
+        <p id="application-success" class="notice notice-success" role="status" hidden></p>
+      </aside>
+    </div>
+  </main>
+  <footer class="site-footer"><a class="brand footer-brand" href="index.html"><span>Stage<span class="brand-accent">Connect</span></span></a><p>Les bonnes opportunités rapprochent les talents et les entreprises.</p><div class="footer-bottom"><span>© 2026 StageConnect — Projet étudiant, données fictives.</span><a href="contact.html">Nous contacter</a></div></footer>
+</body>
+</html>

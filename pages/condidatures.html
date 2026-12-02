@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Suivez l’état de vos candidatures StageConnect.">
+  <title>Mes candidatures — StageConnect</title><link rel="stylesheet" href="../styles/styles.css"><script src="../scripts/offers.js" defer></script><script src="../scripts/app.js" defer></script>
+</head>
+<body data-page="applications">
+  <header class="site-header"><a class="brand" href="index.html"><img src="../images/logo.png" alt="" class="brand-logo"><span>Stage<span class="brand-accent">Connect</span></span></a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Ouvrir le menu">☰</button><nav id="primary-nav" class="primary-nav" aria-label="Navigation principale"><a href="index.html">Accueil</a><a href="offres.html">Offres</a><a class="active" href="condidatures.html">Candidatures</a><a href="conseils.html">Conseils</a><a href="contact.html">Contact</a></nav></header>
+  <main>
+    <section class="page-hero compact-hero"><div class="content-width"><p class="eyebrow">Votre espace de suivi</p><h1>Mes candidatures</h1><p>Retrouvez ici les candidatures enregistrées sur cet appareil.</p></div></section>
+    <section class="content-width applications-section">
+      <div class="dashboard-stats"><article><span>Total envoyé</span><strong id="stat-total">0</strong></article><article><span>En attente</span><strong id="stat-pending">0</strong></article><article><span>Présélectionnées</span><strong id="stat-shortlisted">0</strong></article><article><span>Refusées</span><strong id="stat-rejected">0</strong></article></div>
+      <div class="results-line applications-toolbar"><div><h2>Suivi des dossiers</h2><p class="muted">Les statuts sont fictifs et ne reflètent aucune décision réelle d’entreprise.</p></div><label class="filter-field status-filter"><span>Filtrer par statut</span><select id="status-filter"><option value="">Tous les statuts</option><option value="En attente">En attente</option><option value="Présélectionnée">Présélectionnée</option><option value="Refusée">Refusée</option></select></label></div>
+      <div class="table-wrap"><table><thead><tr><th>Offre</th><th>Entreprise</th><th>Date de candidature</th><th>Statut</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="applications-table"></tbody></table></div>
+      <div id="applications-empty" class="empty-state" hidden><span aria-hidden="true">✦</span><h2>Aucune candidature pour le moment</h2><p>Parcourez les offres et déposez une candidature pour la retrouver ici.</p><a class="button button-primary" href="offres.html">Découvrir les offres</a></div>
+    </section>
+  </main>
+  <footer class="site-footer"><a class="brand footer-brand" href="index.html"><span>Stage<span class="brand-accent">Connect</span></span></a><p>Les bonnes opportunités rapprochent les talents et les entreprises.</p><div class="footer-bottom"><span>© 2026 StageConnect — Projet étudiant, données fictives.</span><a href="contact.html">Nous contacter</a></div></footer>
+</body>
+</html>

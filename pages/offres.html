@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Parcourez les offres de stage et de PFE StageConnect.">
+  <title>Offres de stage et PFE — StageConnect</title><link rel="stylesheet" href="../styles/styles.css"><script src="../scripts/offers.js" defer></script><script src="../scripts/app.js" defer></script>
+</head>
+<body data-page="offers">
+  <header class="site-header"><a class="brand" href="index.html"><img src="../images/logo.png" alt="" class="brand-logo"><span>Stage<span class="brand-accent">Connect</span></span></a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Ouvrir le menu">☰</button><nav id="primary-nav" class="primary-nav" aria-label="Navigation principale"><a href="index.html">Accueil</a><a class="active" href="offres.html">Offres</a><a href="condidatures.html">Candidatures</a><a href="conseils.html">Conseils</a><a href="contact.html">Contact</a></nav></header>
+  <main>
+    <section class="page-hero"><div class="content-width"><p class="eyebrow">Le bon départ pour votre carrière</p><h1>Trouvez votre prochaine<br><span>opportunité.</span></h1><p>Stages et projets de fin d’études, sélectionnés pour les talents de demain.</p></div></section>
+    <section class="content-width catalog-section">
+      <div class="catalog-toolbar">
+        <label class="search-field"><span class="sr-only">Rechercher une offre</span><span aria-hidden="true">⌕</span><input id="offer-search" type="search" placeholder="Poste, entreprise, mot-clé…" autocomplete="off"></label>
+        <label class="filter-field"><span>Domaine</span><select id="filter-domain"><option value="">Tous les domaines</option></select></label>
+        <label class="filter-field"><span>Localisation</span><select id="filter-location"><option value="">Toutes les villes</option></select></label>
+        <label class="filter-field"><span>Durée</span><select id="filter-duration"><option value="">Toutes les durées</option><option value="short">1 à 3 mois</option><option value="medium">4 à 6 mois</option><option value="long">Plus de 6 mois</option></select></label>
+        <label class="filter-field"><span>Trier par</span><select id="sort-offers"><option value="deadline">Date limite</option><option value="duration">Durée</option></select></label>
+      </div>
+      <div class="results-line"><p id="results-count" aria-live="polite"></p><button id="reset-filters" class="text-button" type="button">Réinitialiser les filtres</button></div>
+      <div id="offers-list" class="offer-grid catalog-grid"></div>
+      <div id="empty-offers" class="empty-state" hidden><span aria-hidden="true">⌕</span><h2>Aucune offre trouvée</h2><p>Essayez de modifier votre recherche ou vos filtres.</p><button class="button button-primary" type="button" id="empty-reset">Réinitialiser</button></div>
+    </section>
+  </main>
+  <footer class="site-footer"><a class="brand footer-brand" href="index.html"><span>Stage<span class="brand-accent">Connect</span></span></a><p>Les bonnes opportunités rapprochent les talents et les entreprises.</p><div class="footer-bottom"><span>© 2026 StageConnect — Projet étudiant, données fictives.</span><a href="contact.html">Nous contacter</a></div></footer>
+</body>
+</html>
