@@ -1,36 +1,34 @@
 "use strict";
 
+// Code commun du site StageConnect.
 const OFFERS = window.stageConnectOffers;
-const APPLICATIONS_STORAGE_KEY = "stageconnect-applications";
+const APPLICATIONS_KEY = "stageconnect-applications";
 
-// Fonctions partagées
-function readApplications() {
+// Lecture des candidatures enregistrées dans le navigateur.
+function getApplications() {
   try {
-    const savedApplications = localStorage.getItem(APPLICATIONS_STORAGE_KEY);
-    const applications = JSON.parse(savedApplications || "[]");
-
-    return Array.isArray(applications) ? applications : [];
+    const data = JSON.parse(localStorage.getItem(APPLICATIONS_KEY) || "[]");
+    return Array.isArray(data) ? data : [];
   } catch (error) {
-    console.error("Impossible de lire les candidatures enregistrées.", error);
+    console.error("Impossible de lire les candidatures.", error);
     return [];
   }
 }
 
+// Sauvegarde des candidatures dans le navigateur.
 function saveApplications(applications) {
   try {
-    localStorage.setItem(
-      APPLICATIONS_STORAGE_KEY,
-      JSON.stringify(applications)
-    );
+    localStorage.setItem(APPLICATIONS_KEY, JSON.stringify(applications));
     return true;
   } catch (error) {
-    console.error("Impossible d’enregistrer la candidature.", error);
+    console.error("Impossible d'enregistrer les candidatures.", error);
     return false;
   }
 }
 
-function escapeHTML(value) {
-  const specialCharacters = {
+// Protège les textes affichés dans le HTML.
+function escapeHtml(value) {
+  const characters = {
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
@@ -38,323 +36,320 @@ function escapeHTML(value) {
     "'": "&#39;"
   };
 
-  return String(value).replace(/[&<>"']/g, (character) => specialCharacters[character]);
+  return String(value).replace(/[&<>"']/g, (character) => characters[character]);
 }
 
-function formatOfferDeadline(dateString) {
+// Affiche une date au format français.
+function formatDate(dateString) {
+  const date = new Date(dateString + "T12:00:00");
   return new Intl.DateTimeFormat("fr-FR", {
     day: "numeric",
     month: "long",
     year: "numeric"
-  }).format(new Date(`${dateString}T12:00:00`));
+  }).format(date);
 }
 
-function renderOfferCard(offer) {
+// Crée le contenu HTML d'une carte d'offre.
+function offerCard(offer) {
   return `
     <article class="offer-card">
       <div class="card-topline">
-        <span class="tag">${escapeHTML(offer.domain)}</span>
-        <span class="type-badge">${escapeHTML(offer.type)}</span>
+        <span class="tag">${escapeHtml(offer.domain)}</span>
+        <span class="type-badge">${escapeHtml(offer.type)}</span>
       </div>
-      <h3>${escapeHTML(offer.title)}</h3>
-      <p class="company-name">${escapeHTML(offer.company)}</p>
+      <h3>${escapeHtml(offer.title)}</h3>
+      <p class="company-name">${escapeHtml(offer.company)}</p>
       <div class="card-meta">
-        <span>⌖ ${escapeHTML(offer.location)}</span>
-        <span>◷ ${offer.duration} mois</span>
+        <span>${escapeHtml(offer.location)}</span>
+        <span>${offer.duration} mois</span>
       </div>
       <div class="card-footer">
-        <span class="deadline">Limite : ${formatOfferDeadline(offer.deadline)}</span>
+        <span class="deadline">Limite : ${formatDate(offer.deadline)}</span>
         <a class="text-link" href="details.html?id=${encodeURIComponent(offer.id)}">
-          Voir l’offre <span aria-hidden="true">→</span>
+          Voir l'offre <span aria-hidden="true">→</span>
         </a>
       </div>
     </article>
   `;
 }
 
+// Normalise une adresse e-mail avant comparaison.
 function normalizeEmail(email) {
-  return email.trim().toLocaleLowerCase("fr");
+  return email.trim().toLowerCase();
 }
 
-function hasAlreadyApplied(applications, offerId, email) {
-  const normalizedEmail = normalizeEmail(email);
+// Vérifie si l'utilisateur a déjà postulé à une offre.
+function hasApplied(applications, offerId, email) {
+  const emailToCheck = normalizeEmail(email);
 
   return applications.some((application) =>
     application.offerId === offerId &&
-    normalizeEmail(application.email) === normalizedEmail
+    normalizeEmail(application.email) === emailToCheck
   );
 }
 
-// Navigation commune
+// Affiche une erreur dans un bloc de message.
+function showError(element, message) {
+  element.textContent = message;
+  element.hidden = false;
+}
+
+// Ouvre et ferme le menu sur les petits écrans.
 function initNavigation() {
-  const menuButton = document.querySelector(".nav-toggle");
-  const navigation = document.querySelector(".primary-nav");
+  const button = document.querySelector(".nav-toggle");
+  const menu = document.querySelector(".primary-nav");
 
-  if (!menuButton || !navigation) return;
+  if (!button || !menu) return;
 
-  menuButton.addEventListener("click", () => {
-    const isExpanded = menuButton.getAttribute("aria-expanded") === "true";
-
-    menuButton.setAttribute("aria-expanded", String(!isExpanded));
-    navigation.classList.toggle("nav-open", !isExpanded);
+  button.addEventListener("click", () => {
+    const open = button.getAttribute("aria-expanded") === "true";
+    button.setAttribute("aria-expanded", String(!open));
+    menu.classList.toggle("nav-open", !open);
   });
 }
 
-// Accueil et carrousel des offres récentes
-function initHomePage() {
-  const offerList = document.getElementById("recent-offers");
+// Page d'accueil : affiche les offres récentes dans un carrousel.
+function initHome() {
+  const list = document.getElementById("recent-offers");
+  if (!list) return;
 
-  if (!offerList) return;
+  const offers = [...OFFERS].sort((a, b) => a.deadline.localeCompare(b.deadline));
+  let start = 0;
+  const visibleCount = 3;
 
-  const offersByDeadline = [...OFFERS].sort((first, second) =>
-    first.deadline.localeCompare(second.deadline)
-  );
-  const offersPerSlide = 3;
-  let firstOfferIndex = 0;
+  // Affiche trois offres à partir de l'offre courante.
+  function showOffers() {
+    const displayed = [];
 
-  function renderSlide() {
-    const visibleOffers = Array.from(
-      { length: offersPerSlide },
-      (_, index) => offersByDeadline[(firstOfferIndex + index) % offersByDeadline.length]
-    );
-
-    offerList.innerHTML = visibleOffers.map(renderOfferCard).join("");
-
-    const position = document.getElementById("carousel-position");
-    const lastOfferIndex = firstOfferIndex + offersPerSlide;
-
-    if (lastOfferIndex <= offersByDeadline.length) {
-      position.textContent = `${firstOfferIndex + 1}–${lastOfferIndex} / ${offersByDeadline.length}`;
-      return;
+    for (let i = 0; i < visibleCount; i += 1) {
+      displayed.push(offers[(start + i) % offers.length]);
     }
 
-    const wrappedRange =
-      `${firstOfferIndex + 1}–${offersByDeadline.length}, ` +
-      `1–${lastOfferIndex - offersByDeadline.length}`;
-    position.textContent = `${wrappedRange} / ${offersByDeadline.length}`;
+    list.innerHTML = displayed.map(offerCard).join("");
+
+    const position = document.getElementById("carousel-position");
+    const end = start + visibleCount;
+
+    position.textContent = end <= offers.length
+      ? `${start + 1}–${end} / ${offers.length}`
+      : `${start + 1}–${offers.length}, 1–${end - offers.length} / ${offers.length}`;
   }
 
+  // Passe à l'offre précédente.
   document.getElementById("carousel-prev").addEventListener("click", () => {
-    firstOfferIndex =
-      (firstOfferIndex - 1 + offersByDeadline.length) % offersByDeadline.length;
-    renderSlide();
+    start = (start - 1 + offers.length) % offers.length;
+    showOffers();
   });
 
+  // Passe à l'offre suivante.
   document.getElementById("carousel-next").addEventListener("click", () => {
-    firstOfferIndex = (firstOfferIndex + 1) % offersByDeadline.length;
-    renderSlide();
+    start = (start + 1) % offers.length;
+    showOffers();
   });
 
+  // Change automatiquement d'offres toutes les 6 secondes.
   window.setInterval(() => {
-    firstOfferIndex = (firstOfferIndex + 1) % offersByDeadline.length;
-    renderSlide();
+    start = (start + 1) % offers.length;
+    showOffers();
   }, 6000);
 
-  const applicationCount = document.getElementById("home-application-count");
-  applicationCount.textContent = String(readApplications().length);
+  // Affiche le nombre total de candidatures enregistrées.
+  document.getElementById("home-application-count").textContent =
+    String(getApplications().length);
 
-  renderSlide();
+  showOffers();
 }
 
-// Catalogue : recherche, filtres et tri
-function initOffersPage() {
-  const offerList = document.getElementById("offers-list");
+// Page des offres : recherche, filtres et tri.
+function initOffers() {
+  const list = document.getElementById("offers-list");
+  if (!list) return;
 
-  if (!offerList) return;
+  const search = document.getElementById("offer-search");
+  const domain = document.getElementById("filter-domain");
+  const location = document.getElementById("filter-location");
+  const duration = document.getElementById("filter-duration");
+  const sort = document.getElementById("sort-offers");
+  const count = document.getElementById("results-count");
+  const empty = document.getElementById("empty-offers");
 
-  const searchInput = document.getElementById("offer-search");
-  const domainFilter = document.getElementById("filter-domain");
-  const locationFilter = document.getElementById("filter-location");
-  const durationFilter = document.getElementById("filter-duration");
-  const sortSelect = document.getElementById("sort-offers");
-  const resultsCount = document.getElementById("results-count");
-  const emptyState = document.getElementById("empty-offers");
-
-  function addFilterOptions(select, values) {
+  // Ajoute les choix uniques présents dans les offres.
+  function addOptions(select, values) {
     [...new Set(values)]
-      .sort((first, second) => first.localeCompare(second, "fr"))
+      .sort((a, b) => a.localeCompare(b, "fr"))
       .forEach((value) => select.add(new Option(value, value)));
   }
 
-  function matchesDuration(offer, selectedDuration) {
-    if (!selectedDuration) return true;
-    if (selectedDuration === "short") return offer.duration <= 3;
-    if (selectedDuration === "medium") return offer.duration >= 4 && offer.duration <= 6;
-    if (selectedDuration === "long") return offer.duration > 6;
-
-    return false;
+  // Vérifie si une offre correspond à la durée choisie.
+  function matchesDuration(offer) {
+    if (duration.value === "short") return offer.duration <= 3;
+    if (duration.value === "medium") return offer.duration >= 4 && offer.duration <= 6;
+    if (duration.value === "long") return offer.duration > 6;
+    return true;
   }
 
-  function matchesSearch(offer, keyword) {
-    const searchableText = [
+  // Recherche les mots-clés dans les principales informations.
+  function matchesSearch(offer) {
+    const text = [
       offer.title,
       offer.company,
       offer.domain,
       offer.location,
       ...offer.skills
-    ].join(" ").toLocaleLowerCase("fr");
+    ].join(" ").toLowerCase();
 
-    return searchableText.includes(keyword);
+    return text.includes(search.value.trim().toLowerCase());
   }
 
-  function renderOffers() {
-    const keyword = searchInput.value.trim().toLocaleLowerCase("fr");
-    const filteredOffers = OFFERS
+  // Recalcule puis affiche les offres visibles.
+  function showFilteredOffers() {
+    const filtered = OFFERS
       .filter((offer) =>
-        matchesSearch(offer, keyword) &&
-        (!domainFilter.value || offer.domain === domainFilter.value) &&
-        (!locationFilter.value || offer.location === locationFilter.value) &&
-        matchesDuration(offer, durationFilter.value)
+        matchesSearch(offer) &&
+        (!domain.value || offer.domain === domain.value) &&
+        (!location.value || offer.location === location.value) &&
+        matchesDuration(offer)
       )
-      .sort((first, second) => {
-        if (sortSelect.value === "duration") {
-          return first.duration - second.duration ||
-            first.deadline.localeCompare(second.deadline);
+      .sort((a, b) => {
+        if (sort.value === "duration") {
+          return a.duration - b.duration || a.deadline.localeCompare(b.deadline);
         }
-
-        return first.deadline.localeCompare(second.deadline);
+        return a.deadline.localeCompare(b.deadline);
       });
 
-    offerList.innerHTML = filteredOffers.map(renderOfferCard).join("");
-    resultsCount.textContent =
-      `${filteredOffers.length} offre${filteredOffers.length === 1 ? "" : "s"} ` +
-      `trouvée${filteredOffers.length === 1 ? "" : "s"}`;
-    emptyState.hidden = filteredOffers.length > 0;
-    offerList.hidden = filteredOffers.length === 0;
+    list.innerHTML = filtered.map(offerCard).join("");
+    count.textContent =
+      `${filtered.length} offre${filtered.length === 1 ? "" : "s"} trouvée${filtered.length === 1 ? "" : "s"}`;
+    empty.hidden = filtered.length > 0;
+    list.hidden = filtered.length === 0;
   }
 
+  // Remet toutes les options de recherche à leur valeur initiale.
   function resetFilters() {
-    searchInput.value = "";
-    domainFilter.value = "";
-    locationFilter.value = "";
-    durationFilter.value = "";
-    sortSelect.value = "deadline";
-    renderOffers();
+    search.value = "";
+    domain.value = "";
+    location.value = "";
+    duration.value = "";
+    sort.value = "deadline";
+    showFilteredOffers();
   }
 
-  addFilterOptions(domainFilter, OFFERS.map((offer) => offer.domain));
-  addFilterOptions(locationFilter, OFFERS.map((offer) => offer.location));
+  addOptions(domain, OFFERS.map((offer) => offer.domain));
+  addOptions(location, OFFERS.map((offer) => offer.location));
 
-  searchInput.addEventListener("input", renderOffers);
-  [domainFilter, locationFilter, durationFilter, sortSelect]
-    .forEach((select) => select.addEventListener("change", renderOffers));
+  search.addEventListener("input", showFilteredOffers);
+  [domain, location, duration, sort].forEach((select) =>
+    select.addEventListener("change", showFilteredOffers)
+  );
   document.getElementById("reset-filters").addEventListener("click", resetFilters);
   document.getElementById("empty-reset").addEventListener("click", resetFilters);
 
-  renderOffers();
+  showFilteredOffers();
 }
 
-// Détail d’une offre et dépôt d’une candidature
-function initOfferDetailsPage() {
-  const applicationForm = document.getElementById("application-form");
-
-  if (!applicationForm) return;
+// Page de détail : trouve l'offre puis prépare le formulaire.
+function initDetails() {
+  const form = document.getElementById("application-form");
+  if (!form) return;
 
   const offerId = new URLSearchParams(window.location.search).get("id");
   const offer = OFFERS.find((item) => item.id === offerId);
-  const detailContent = document.getElementById("detail-content");
 
   if (!offer) {
     document.getElementById("offer-not-found").hidden = false;
-    applicationForm.hidden = true;
+    form.hidden = true;
     return;
   }
 
-  renderOfferDetails(offer, detailContent);
-  initApplicationForm(offer, applicationForm);
+  showOfferDetails(offer);
+  initApplicationForm(offer, form);
 }
 
-function renderOfferDetails(offer, detailContent) {
+// Remplit la page avec les informations de l'offre sélectionnée.
+function showOfferDetails(offer) {
   document.title = `${offer.title} — StageConnect`;
   document.getElementById("detail-domain").textContent = offer.domain;
   document.getElementById("detail-title").textContent = offer.title;
   document.getElementById("detail-company").textContent = offer.company;
   document.getElementById("detail-type").textContent = offer.type;
   document.getElementById("detail-meta").innerHTML = `
-    <span>⌖ ${escapeHTML(offer.location)}</span>
-    <span>◷ ${offer.duration} mois</span>
-    <span>À postuler avant le ${formatOfferDeadline(offer.deadline)}</span>
+    <span>${escapeHtml(offer.location)}</span>
+    <span>${offer.duration} mois</span>
+    <span>À postuler avant le ${formatDate(offer.deadline)}</span>
   `;
   document.getElementById("detail-description").textContent = offer.description;
-  document.getElementById("detail-missions").innerHTML = offer.missions
-    .map((mission) => `<li>${escapeHTML(mission)}</li>`)
-    .join("");
-  document.getElementById("detail-skills").innerHTML = offer.skills
-    .map((skill) => `<span>${escapeHTML(skill)}</span>`)
-    .join("");
+  document.getElementById("detail-missions").innerHTML =
+    offer.missions.map((mission) => `<li>${escapeHtml(mission)}</li>`).join("");
+  document.getElementById("detail-skills").innerHTML =
+    offer.skills.map((skill) => `<span>${escapeHtml(skill)}</span>`).join("");
 
-  detailContent.hidden = false;
+  document.getElementById("detail-content").hidden = false;
 }
 
+// Gère la vérification, la modification et la confirmation d'une candidature.
 function initApplicationForm(offer, form) {
-  const errorMessage = document.getElementById("application-error");
+  const error = document.getElementById("application-error");
   const review = document.getElementById("application-review");
   let candidate = null;
 
+  // Vérifie les données saisies avant de montrer le récapitulatif.
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    errorMessage.hidden = true;
+    error.hidden = true;
 
     if (!form.reportValidity()) return;
 
-    const formData = Object.fromEntries(new FormData(form).entries());
+    const data = Object.fromEntries(new FormData(form).entries());
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      showError(errorMessage, "Veuillez saisir une adresse e-mail valide.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+      showError(error, "Veuillez saisir une adresse e-mail valide.");
       return;
     }
 
-    if (formData.motivation.trim().length < 30) {
-      showError(errorMessage, "Votre motivation doit contenir au moins 30 caractères.");
+    if (data.motivation.trim().length < 30) {
+      showError(error, "Votre motivation doit contenir au moins 30 caractères.");
       return;
     }
 
-    const applications = readApplications();
-
-    if (hasAlreadyApplied(applications, offer.id, formData.email)) {
+    if (hasApplied(getApplications(), offer.id, data.email)) {
       document.getElementById("already-applied").hidden = false;
       return;
     }
 
     document.getElementById("already-applied").hidden = true;
-    candidate = formData;
-    renderApplicationReview(formData);
+    candidate = data;
+    showApplicationReview(data);
     form.hidden = true;
     review.hidden = false;
   });
 
+  // Retourne au formulaire pour modifier les informations.
   document.getElementById("edit-application").addEventListener("click", () => {
     review.hidden = true;
     form.hidden = false;
   });
 
+  // Enregistre la candidature après confirmation.
   document.getElementById("confirm-application").addEventListener("click", () => {
-    if (!candidate) return;
-
-    saveApplication(offer, candidate, form, review, errorMessage);
+    if (candidate) saveApplication(offer, candidate, form, review, error);
   });
 }
 
-function showError(messageElement, message) {
-  messageElement.textContent = message;
-  messageElement.hidden = false;
-}
-
-function renderApplicationReview(candidate) {
-  const reviewContent = document.getElementById("review-content");
-
-  reviewContent.innerHTML = `
-    <p><strong>${escapeHTML(candidate.firstName)} ${escapeHTML(candidate.lastName)}</strong></p>
-    <p>${escapeHTML(candidate.email)} · ${escapeHTML(candidate.field)} · ${escapeHTML(candidate.level)}</p>
-    <p>CV : ${escapeHTML(candidate.cv)}</p>
-    <p>${escapeHTML(candidate.motivation)}</p>
+// Affiche les données saisies dans le récapitulatif.
+function showApplicationReview(candidate) {
+  document.getElementById("review-content").innerHTML = `
+    <p><strong>${escapeHtml(candidate.firstName)} ${escapeHtml(candidate.lastName)}</strong></p>
+    <p>${escapeHtml(candidate.email)} · ${escapeHtml(candidate.field)} · ${escapeHtml(candidate.level)}</p>
+    <p>CV : ${escapeHtml(candidate.cv)}</p>
+    <p>${escapeHtml(candidate.motivation)}</p>
   `;
 }
 
-function saveApplication(offer, candidate, form, review, errorMessage) {
-  const applications = readApplications();
+// Ajoute une candidature à la liste puis confirme l'enregistrement.
+function saveApplication(offer, candidate, form, review, error) {
+  const applications = getApplications();
 
-  if (hasAlreadyApplied(applications, offer.id, candidate.email)) {
+  if (hasApplied(applications, offer.id, candidate.email)) {
     document.getElementById("already-applied").hidden = false;
     review.hidden = true;
     form.hidden = false;
@@ -374,69 +369,67 @@ function saveApplication(offer, candidate, form, review, errorMessage) {
   });
 
   if (!saveApplications(applications)) {
-    showError(
-      errorMessage,
-      "L’enregistrement local a échoué. Vérifiez les paramètres de stockage de votre navigateur et réessayez."
-    );
+    showError(error, "L'enregistrement local a échoué. Vérifiez le stockage du navigateur.");
     review.hidden = true;
     form.hidden = false;
     return;
   }
 
   review.hidden = true;
-  document.getElementById("application-success").textContent =
+  const success = document.getElementById("application-success");
+  success.textContent =
     "Votre candidature de démonstration est enregistrée sur cet appareil. " +
-    "Aucune entreprise ne l’a reçue.";
-  document.getElementById("application-success").hidden = false;
+    "Aucune entreprise ne l'a reçue.";
+  success.hidden = false;
   form.hidden = true;
 }
 
-// Tableau de suivi des candidatures
-function initApplicationsPage() {
-  const applicationsTable = document.getElementById("applications-table");
+// Page des candidatures : statistiques, filtre et suppression.
+function initApplications() {
+  const table = document.getElementById("applications-table");
+  if (!table) return;
 
-  if (!applicationsTable) return;
+  const filter = document.getElementById("status-filter");
 
-  const statusFilter = document.getElementById("status-filter");
-
-  function updateStatistics(applications) {
+  // Met à jour les quatre chiffres du tableau de bord.
+  function updateStats(applications) {
     document.getElementById("stat-total").textContent = String(applications.length);
-    document.getElementById("stat-pending").textContent = String(
-      applications.filter((application) => application.status === "En attente").length
-    );
-    document.getElementById("stat-shortlisted").textContent = String(
-      applications.filter((application) => application.status === "Présélectionnée").length
-    );
-    document.getElementById("stat-rejected").textContent = String(
-      applications.filter((application) => application.status === "Refusée").length
-    );
+    document.getElementById("stat-pending").textContent =
+      String(applications.filter((item) => item.status === "En attente").length);
+    document.getElementById("stat-shortlisted").textContent =
+      String(applications.filter((item) => item.status === "Présélectionnée").length);
+    document.getElementById("stat-rejected").textContent =
+      String(applications.filter((item) => item.status === "Refusée").length);
   }
 
-  function renderApplicationRow(application) {
-    const statusClasses = {
+  // Crée une ligne du tableau pour une candidature.
+  function applicationRow(application) {
+    const statusClass = {
       "En attente": "status-pending",
       "Présélectionnée": "status-shortlisted",
       "Refusée": "status-rejected"
-    };
-    const applicationDate = new Intl.DateTimeFormat("fr-FR", {
+    }[application.status] || "status-pending";
+
+    const date = new Intl.DateTimeFormat("fr-FR", {
       dateStyle: "medium"
     }).format(new Date(application.appliedAt));
-    const statusClass = statusClasses[application.status] || "status-pending";
 
     return `
       <tr>
         <td data-label="Offre">
           <a class="table-link" href="details.html?id=${encodeURIComponent(application.offerId)}">
-            ${escapeHTML(application.offerTitle)}
+            ${escapeHtml(application.offerTitle)}
           </a>
         </td>
-        <td data-label="Entreprise">${escapeHTML(application.company)}</td>
-        <td data-label="Date">${applicationDate}</td>
+        <td data-label="Entreprise">${escapeHtml(application.company)}</td>
+        <td data-label="Date">${date}</td>
         <td data-label="Statut">
-          <span class="status-badge ${statusClass}">${escapeHTML(application.status)}</span>
+          <span class="status-badge ${statusClass}">
+            ${escapeHtml(application.status)}
+          </span>
         </td>
         <td data-label="Action">
-          <button class="cancel-button" type="button" data-id="${escapeHTML(application.id)}">
+          <button class="cancel-button" type="button" data-id="${escapeHtml(application.id)}">
             Annuler
           </button>
         </td>
@@ -444,93 +437,86 @@ function initApplicationsPage() {
     `;
   }
 
-  function renderApplications() {
-    const applications = readApplications();
-    const visibleApplications = applications.filter((application) =>
-      !statusFilter.value || application.status === statusFilter.value
+  // Affiche les candidatures correspondant au filtre choisi.
+  function showApplications() {
+    const applications = getApplications();
+    const visible = applications.filter((application) =>
+      !filter.value || application.status === filter.value
     );
 
-    updateStatistics(applications);
+    updateStats(applications);
     document.getElementById("applications-empty").hidden = applications.length > 0;
-    document.querySelector(".table-wrap").hidden =
-      applications.length === 0 || visibleApplications.length === 0;
 
-    if (visibleApplications.length > 0) {
-      applicationsTable.innerHTML = visibleApplications
-        .map(renderApplicationRow)
-        .join("");
-      return;
-    }
+    const tableWrap = document.querySelector(".table-wrap");
+    tableWrap.hidden = applications.length === 0 || visible.length === 0;
 
-    applicationsTable.innerHTML = applications.length === 0
-      ? ""
-      : '<tr><td colspan="5" class="no-filter-results">Aucune candidature ne correspond à ce statut.</td></tr>';
-
-    if (applications.length > 0) {
-      document.querySelector(".table-wrap").hidden = false;
+    if (visible.length > 0) {
+      table.innerHTML = visible.map(applicationRow).join("");
+    } else if (applications.length > 0) {
+      table.innerHTML =
+        '<tr><td colspan="5" class="no-filter-results">Aucune candidature ne correspond à ce statut.</td></tr>';
+      tableWrap.hidden = false;
+    } else {
+      table.innerHTML = "";
     }
   }
 
-  statusFilter.addEventListener("change", renderApplications);
-  applicationsTable.addEventListener("click", (event) => {
-    const cancelButton = event.target.closest(".cancel-button");
+  // Supprime une candidature après confirmation.
+  table.addEventListener("click", (event) => {
+    const button = event.target.closest(".cancel-button");
+    if (!button) return;
+    if (!window.confirm("Voulez-vous vraiment annuler cette candidature ?")) return;
 
-    if (!cancelButton) return;
-    if (!window.confirm("Voulez-vous vraiment annuler cette candidature simulée ?")) return;
-
-    const remainingApplications = readApplications().filter(
-      (application) => application.id !== cancelButton.dataset.id
+    const remaining = getApplications().filter(
+      (application) => application.id !== button.dataset.id
     );
 
-    if (!saveApplications(remainingApplications)) {
-      window.alert(
-        "La suppression locale a échoué. Vérifiez les paramètres de stockage et réessayez."
-      );
+    if (!saveApplications(remaining)) {
+      window.alert("La suppression locale a échoué. Vérifiez le stockage du navigateur.");
       return;
     }
 
-    renderApplications();
+    showApplications();
   });
 
-  renderApplications();
+  filter.addEventListener("change", showApplications);
+  showApplications();
 }
 
-// Formulaire de contact simulé
-function initContactPage() {
-  const contactForm = document.getElementById("contact-form");
+// Page de contact : vérifie puis valide le message localement.
+function initContact() {
+  const form = document.getElementById("contact-form");
+  if (!form) return;
 
-  if (!contactForm) return;
-
-  contactForm.addEventListener("submit", (event) => {
+  form.addEventListener("submit", (event) => {
     event.preventDefault();
 
-    const errorMessage = document.getElementById("contact-error");
-    const successMessage = document.getElementById("contact-success");
-    errorMessage.hidden = true;
-    successMessage.hidden = true;
+    const error = document.getElementById("contact-error");
+    const success = document.getElementById("contact-success");
+    error.hidden = true;
+    success.hidden = true;
 
-    if (!contactForm.reportValidity()) return;
+    if (!form.reportValidity()) return;
 
-    const email = contactForm.elements.email.value.trim();
-
+    const email = form.elements.email.value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      showError(errorMessage, "Veuillez saisir une adresse e-mail valide.");
+      showError(error, "Veuillez saisir une adresse e-mail valide.");
       return;
     }
 
-    successMessage.textContent =
-      "Votre message de démonstration a été validé localement. Il n’a pas été envoyé.";
-    successMessage.hidden = false;
-    contactForm.reset();
+    success.textContent =
+      "Votre message de démonstration a été validé localement. Il n'a pas été envoyé.";
+    success.hidden = false;
+    form.reset();
   });
 }
 
-// Initialisation : chaque page active uniquement son propre comportement.
+// Initialise uniquement les fonctions nécessaires à la page ouverte.
 document.addEventListener("DOMContentLoaded", () => {
   initNavigation();
-  initHomePage();
-  initOffersPage();
-  initOfferDetailsPage();
-  initApplicationsPage();
-  initContactPage();
+  initHome();
+  initOffers();
+  initDetails();
+  initApplications();
+  initContact();
 });
