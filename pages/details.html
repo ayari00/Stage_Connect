@@ -59,11 +59,6 @@
           <h2>Compétences recherchées</h2>
           <div id="detail-skills" class="skill-list"></div>
         </section>
-
-        <div class="notice">
-          <strong>À savoir</strong>
-          <p>Cette offre est fictive et présentée à des fins de démonstration. La candidature sera enregistrée uniquement sur cet appareil.</p>
-        </div>
       </article>
 
       <aside class="application-card">
@@ -94,7 +89,7 @@
                 <option>Autre</option>
               </select>
             </label>
-            <label>CV (nom du fichier) *<input name="cv" required placeholder="mon-cv.pdf"></label>
+            <label>CV (nom du fichier) *<input type="file" name="cv" required></label>
           </div>
           <label>Votre motivation *<textarea name="motivation" rows="5" minlength="30" required placeholder="Présentez en quelques phrases votre motivation (30 caractères minimum)."></textarea></label>
           <p class="form-hint">Aucun document n’est téléversé : indiquez simplement le nom du fichier CV.</p>
