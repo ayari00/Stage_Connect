@@ -35,15 +35,3 @@ pages/        Pages HTML
 scripts/      Données et logique JavaScript
 styles/       Feuilles de styles
 ```
-
-## Lancement
-
-Le projet utilise uniquement HTML, CSS et JavaScript.
-
-Depuis la racine du projet, lancez un serveur local :
-
-```powershell
-py -m http.server 8000
-```
-
-Puis ouvrez <http://localhost:8000/pages/index.html>.
