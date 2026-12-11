@@ -306,11 +306,6 @@ function initApplicationForm(offer, form) {
       return;
     }
 
-    if (data.motivation.trim().length < 30) {
-      showError(error, "Votre motivation doit contenir au moins 30 caractères.");
-      return;
-    }
-
     if (hasApplied(getApplications(), offer.id, data.email)) {
       document.getElementById("already-applied").hidden = false;
       return;
